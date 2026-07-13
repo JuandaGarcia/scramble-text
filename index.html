@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scramble text</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: #0a0a0a;
+        color: #fafafa;
+      }
+
+      .scramble {
+        font-family: 'Geist Mono', ui-monospace, monospace;
+        font-size: 52px;
+        font-weight: 500;
+        margin: 0;
+        white-space: pre;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 class="scramble">Scramble</h1>
+
+    <script>
+      (() => {
+        const el = document.querySelector('.scramble');
+        const TEXT = el.textContent;
+
+        // Symbols + block/geometric glyphs — no letters or digits.
+        const CHARS =
+          '!#$%&()*+,-./:;<=>?@[]^_`{|}~†‡※▀▄█░▒▓■□▪▫◆◇◈◊○';
+
+        const TICK = 50; // ms between glyph swaps
+        const BASE = 300; // ms until the center character settles
+        const STEP = 100; // extra ms per character away from the center
+        const HOLD_DECODED = 1400; // pause with the text readable
+        const HOLD_SCRAMBLED = 400; // pause fully scrambled before decoding again
+
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const letters = [...TEXT];
+        const center = (letters.length - 1) / 2;
+        const maxDist = Math.ceil(center);
+        const rand = () => CHARS[Math.floor(Math.random() * CHARS.length)];
+
+        const DECODE_END = BASE + maxDist * STEP;
+        const ENCODE_END = maxDist * STEP;
+
+        let phase = 'decode';
+        let phaseStart = performance.now();
+
+        setInterval(() => {
+          const t = performance.now() - phaseStart;
+
+          if (phase === 'decode') {
+            // Characters settle from the center outward.
+            el.textContent = letters
+              .map((ch, i) =>
+                ch === ' ' || t >= BASE + Math.abs(i - center) * STEP ? ch : rand(),
+              )
+              .join('');
+            if (t >= DECODE_END + HOLD_DECODED) {
+              phase = 'encode';
+              phaseStart = performance.now();
+            }
+          } else {
+            // Characters corrupt from the center outward.
+            el.textContent = letters
+              .map((ch, i) => (ch === ' ' || t < Math.abs(i - center) * STEP ? ch : rand()))
+              .join('');
+            if (t >= ENCODE_END + HOLD_SCRAMBLED) {
+              phase = 'decode';
+              phaseStart = performance.now();
+            }
+          }
+        }, TICK);
+      })();
+    </script>
+  </body>
+</html>
